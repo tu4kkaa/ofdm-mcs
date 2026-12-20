@@ -1,11 +1,20 @@
-function errors = trial(cfg, code, snrDB, nFrames)
-%TRIAL Сравнить три MCS при одном Es/N0. Результат: кадры x режимы.
+function [errors, iterations] = trial(cfg, code, snrDB, nFrames)
+% Строка errors соответствует кадру, столбец — режиму. iterations относится к LDPC.
 % Для каждого кадра одинаковы информационные биты и начало реализации шума.
 info = double(rand(cfg.K,nFrames) >= 0.5);
-word = coding.encode(info, code);
+% Один столбец — один блок. Кодер добавляет к 324 битам 324 проверочных.
+word = ldpcEncode(info, code.encoder);
+if isinf(snrDB)
+    H = double(code.encoder.ParityCheckMatrix);
+    assert(~any(mod(H * word, 2), 'all'), 'Ненулевой синдром при передаче.');
+end
 padding = double(rand(max(cfg.mcs.PadBits),nFrames) >= 0.5);
 samples = cfg.mcs.Symbols * cfg.samplesPerSymbol;
-noise = phy.unitNoise(max(samples), nFrames);
+if isinf(snrDB)
+    noise = zeros(max(samples), nFrames);
+else
+    noise = phy.unitNoise(max(samples), nFrames);
+end
 N0 = 10^(-snrDB/10);          % Es=1, без множителя скорости кода
 errors = zeros(nFrames, height(cfg.mcs));
 for m = 1:height(cfg.mcs)
@@ -25,10 +34,15 @@ for m = 1:height(cfg.mcs)
     y = y(1:useful,:);
     if mode.Coded
         llr = phy.qpskLLR(y, N0);
-        decoded = coding.decodeNMS(llr, code, cfg);
+        % По 648 мягких решений на столбец. Возвращаем 324 бита данных.
+        [decoded, it] = ldpcDecode(llr, code.decoder, cfg.maxIter, ...
+            'MinSumScalingFactor', cfg.alpha, 'Termination', 'early', ...
+            'DecisionType', 'hard', 'OutputFormat', 'info');
+        iterations = double(it(:));
     else
         decoded = phy.qam_demod(y, M);
     end
-    errors(:,m) = sum(decoded ~= info, 1).';
+    assert(isequal(size(decoded),size(info)), 'Не совпадают размеры блоков.');
+    errors(:,m) = sum(double(decoded) ~= info, 1).';
 end
 end

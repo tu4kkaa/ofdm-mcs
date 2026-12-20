@@ -1,6 +1,6 @@
 function [channels, ber] = baseline(cfg)
 %BASELINE Проверка каналов A и B, затем серия BER для QPSK в канале A.
-n = cfg.baseSymbols;
+n = cfg.cleanSymbols;
 bits = rand(2*numel(cfg.tones), n) >= 0.5;
 symbols = phy.qam_mod(bits, 4);
 impulses = {cfg.hA, cfg.hB};
@@ -16,31 +16,40 @@ channels = table(["A"; "B"], repmat(numel(bits),2,1), errors, ...
     {'Channel','Bits','Errors','BER','EVM_pct'});
 assert(all(errors == 0), 'Ошибка OFDM без шума.');
 
-gamma = 10.^(cfg.ebN0dB/10);
-errors = zeros(size(gamma));
-for i = 1:numel(gamma)
-    % Eb = Es/2 на активной поднесущей для сравнения с теорией QPSK.
-    N0 = 0.5/gamma(i);
-    noise = phy.unitNoise(cfg.samplesPerSymbol, n);
-    y = phy.link(symbols, cfg.hA, N0, noise, cfg);
-    errors(i) = nnz(phy.qam_demod(y,4) ~= bits);
+% В QPSK на активной поднесущей Eb = Es/2 = 0.5.
+db = cfg.ebN0dB(:);
+bitsPerSymbol = 2*numel(cfg.tones);
+maxSymbols = floor(cfg.berMaxBits / bitsPerSymbol);
+assert(maxSymbols > 0 && cfg.berBatchSymbols > 0 && cfg.berTargetErrors > 0);
+errors = zeros(size(db));
+count = zeros(size(db));
+for i = 1:numel(db)
+    N0 = 0.5 / 10^(db(i)/10);
+    used = 0;
+    while errors(i) < cfg.berTargetErrors && used < maxSymbols
+        batch = min(cfg.berBatchSymbols, maxSymbols-used);
+        data = rand(bitsPerSymbol,batch) >= 0.5;
+        noise = phy.unitNoise(cfg.samplesPerSymbol, batch);
+        y = phy.link(phy.qam_mod(data,4), cfg.hA, N0, noise, cfg);
+        errors(i) = errors(i) + nnz(phy.qam_demod(y,4) ~= data);
+        used = used + batch;
+    end
+    count(i) = used * bitsPerSymbol;
 end
-theory = phy.qpskBER(cfg.ebN0dB);
-[lo, hi] = wilsonInterval(errors, numel(bits));
-ber = table(cfg.ebN0dB, repmat(numel(bits),numel(gamma),1), errors, ...
-    errors/numel(bits), theory, lo, hi, 'VariableNames', ...
-    {'EbN0_dB','Bits','Errors','BER','Theory','Lower95','Upper95'});
+[lo, hi] = wilsonInterval(errors, count);
+ber = table(db, count, errors, errors./count, phy.qpskBER(db), lo, hi, ...
+    'VariableNames', {'EbN0_dB','Bits','Errors','BER','Theory','Lower95','Upper95'});
 end
 
-function [lo, hi] = wilsonInterval(errors, N)
-% 95%-й интервал Уилсона для BER, семинар 1.
-p = errors / N;
+function [lo, hi] = wilsonInterval(errors, n)
+% Оценка неопределённости по Уилсону, номинальный уровень 95%.
+p = errors ./ n;
 z = 1.95996398454005;
-denom = 1 + z^2/N;
-center = (p + z^2/(2*N)) / denom;
-half = (z/denom) * sqrt(p.*(1-p)/N + z^2/(4*N^2));
+denom = 1 + z^2 ./ n;
+center = (p + z^2 ./ (2*n)) ./ denom;
+half = z ./ denom .* sqrt(p.*(1-p)./n + z^2 ./ (4*n.^2));
 lo = max(0,center-half);
 hi = min(1,center+half);
 lo(errors == 0) = 0;
-hi(errors == N) = 1;
+hi(errors == n) = 1;
 end

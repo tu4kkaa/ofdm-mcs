@@ -3,3 +3,5 @@
 *.csv text eol=lf
 *.md text eol=lf
 *.png binary
+*.tex text eol=lf
+*.mat binary

@@ -5,6 +5,13 @@
 *.fig
 slprj/
 *.mat
+!results/results.mat
 # Desktop metadata
 .DS_Store
 Thumbs.db
+# Вспомогательные файлы XeLaTeX
+report/*.aux
+report/*.log
+report/*.out
+report/*.synctex.gz
+report/*.xdv

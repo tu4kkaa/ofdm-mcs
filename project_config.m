@@ -1,9 +1,9 @@
 function cfg = project_config()
 %PROJECT_CONFIG Все параметры базовой модели и эксперимента варианта 7.
 root = fileparts(mfilename('fullpath'));
-resultsDir = fullfile(root, 'results');
-cfg.tablesDir = fullfile(resultsDir, 'tables');
-cfg.figuresDir = fullfile(resultsDir, 'figures');
+cfg.resultsDir = fullfile(root, 'results');
+cfg.tablesDir = fullfile(cfg.resultsDir, 'tables');
+cfg.figuresDir = fullfile(cfg.resultsDir, 'figures');
 cfg.seed = 71226;
 
 % Нулевая частота соответствует элементу 1 массива MATLAB.
@@ -19,9 +19,12 @@ gains = [1 0.5 0.25];
 cfg.hB = zeros(max(delays)+1, 1);
 cfg.hB(delays+1) = gains / norm(gains);
 cfg.ebN0dB = (0:2:10).';
-cfg.baseSymbols = 20000;       % 2 080 000 информационных битов на точку
+cfg.cleanSymbols = 1000;     % Отдельная проверка каналов A и B
+cfg.berBatchSymbols = 1000;  % Биты поступают целыми OFDM-символами
+cfg.berTargetErrors = 100;
+cfg.berMaxBits = 2e7;
 
-% Код IEEE 802.11-2012, таблица F-1(a).
+% Communications Toolbox. QC-LDPC по IEEE 802.11-2012, таблица F-1(a).
 cfg.K = 324;
 cfg.nCode = 648;
 cfg.Z = 27;

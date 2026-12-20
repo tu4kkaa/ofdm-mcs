@@ -1,35 +1,28 @@
-function [bySNR, summary] = evaluate(cfg, code, selection)
-% Для каждого SNR все стратегии используют одни и те же новые кадры.
-snr = cfg.testSNR(:);
-n = cfg.testBlocks;
-choice = zeros(size(snr));
-fixedFail = zeros(numel(snr), height(cfg.mcs));
+function [bySNR, summary] = evaluate(cfg, control, choice)
+% В итог попадают только новые данные пункта 4, по 100 кадров на SNR.
+assert(isequal(control.SNR_dB,cfg.testSNR(:)) && ...
+    all(control.Frames == cfg.testBlocks), 'Неверная контрольная серия.');
+choice = choice(:);
+n = control.Frames;
+assert(numel(choice) == numel(n) && all(ismember(choice, [0; cfg.mcs.ID])));
+fixedFail = [control.Fail1 control.Fail2 control.Fail3];
 
-% По умолчанию блок пропущен. Интервал занят, доставленных битов нет.
-adaptiveFail = n * ones(size(snr));
-timeUs = n * cfg.skipUs * ones(size(snr));
-for i = 1:numel(snr)
-    % При промежуточном SNR берём ближайшую меньшую точку сетки.
-    row = find(selection.SNR_dB <= snr(i), 1, 'last');
-    if ~isempty(row)
-        choice(i) = selection.Choice(row);
-    end
-    errors = experiment.trial(cfg, code, snr(i), n);
-    fixedFail(i,:) = sum(errors > 0, 1);
-    m = choice(i);
-    if m > 0
-        adaptiveFail(i) = fixedFail(i,m);
-        timeUs(i) = n * cfg.mcs.Time_us(m);
-    end
+% ID 0 даёт ноль битов и занимает 28 мкс на каждый пропущенный кадр.
+adaptiveFail = n;
+timeUs = n * cfg.skipUs;
+for m = 1:height(cfg.mcs)
+    used = choice == m;
+    adaptiveFail(used) = fixedFail(used,m);
+    timeUs(used) = n(used) * cfg.mcs.Time_us(m);
 end
-
-bits = cfg.K * (n - adaptiveFail);
-bySNR = array2table([snr n*ones(size(snr)) choice fixedFail adaptiveFail bits timeUs], ...
-    'VariableNames', {'SNR_dB','Frames','Choice','Fail1','Fail2','Fail3', ...
-    'AdaptiveFail','Delivered_bits','Time_us'});
+bySNR = control;
+bySNR.Choice = choice;
+bySNR.AdaptiveFail = adaptiveFail;
+bySNR.Delivered_bits = cfg.K * (n - adaptiveFail);
+bySNR.Time_us = timeUs;
 
 % При разных длинах кадров делим суммарное число битов на суммарное время.
-total = n * numel(snr);
+total = sum(n);
 failed = [sum(fixedFail,1).'; sum(adaptiveFail)];
 duration = [total * cfg.mcs.Time_us; sum(timeUs)];
 delivered = cfg.K * (total - failed);

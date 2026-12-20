@@ -1,4 +1,4 @@
-function received = link(symbols, h, N0, noise, cfg)
+function [received, tx] = link(symbols, h, N0, noise, cfg)
 % Один столбец symbols содержит один кадр из целого числа OFDM-символов.
 % Передатчик и приёмник основаны на ofdm_mod и ofdm_demod семинара 3.
 N = cfg.N;
@@ -9,7 +9,8 @@ x = sqrt(N) * ifft(X, N, 1);
 x = [x(end-cfg.cp+1:end,:); x];
 
 % Канал обрабатывает непрерывный поток без сброса на стыках символов.
-rx = filter(h, 1, x(:));
+tx = x(:);
+rx = filter(h, 1, tx);
 if N0 > 0
     rx = rx + sqrt(N0) * noise(:);
 end
