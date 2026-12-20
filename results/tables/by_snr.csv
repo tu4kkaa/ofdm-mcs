@@ -1,0 +1,4 @@
+SNR_dB,Frames,Choice,Fail1,Fail2,Fail3,AdaptiveFail,Delivered_bits,Time_us
+4,100,1,0,100,100,0,32400,2800
+10,100,1,0,21,100,0,32400,2800
+18,100,3,0,0,4,4,31104,800

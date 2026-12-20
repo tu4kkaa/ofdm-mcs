@@ -1,0 +1,4 @@
+ID,Name,Coded,BitsPerSymbol,PayloadBits,Symbols,PadBits,Time_us,Rate_Mbps
+1,QPSK + LDPC,1,2,648,7,80,28,11.5714285714286
+2,QPSK,0,2,324,4,92,16,20.25
+3,16-QAM,0,4,324,2,92,8,40.5
