@@ -1,4 +1,4 @@
 function ber = qpskBER(ebN0dB)
-% Формула qam_ber_theory из семинара 3 при M = 4.
+% Теоретическая BER для QPSK в канале с АБГШ. Входное Eb/N0 задано в дБ.
 ber = 0.5 * erfc(sqrt(10.^(ebN0dB/10)));
 end

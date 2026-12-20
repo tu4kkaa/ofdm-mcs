@@ -1,5 +1,5 @@
 function choice = lookupMCS(selection, snrDB)
-% Для промежуточного SNR берём нижний узел. Ниже сетки пропускаем блок.
+% Округляем SNR вниз до узла сетки. Ниже первого узла пропускаем кадр.
 choice = zeros(numel(snrDB),1);
 for i = 1:numel(snrDB)
     row = find(selection.SNR_dB <= snrDB(i), 1, 'last');

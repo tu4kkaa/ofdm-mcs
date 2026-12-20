@@ -1,5 +1,5 @@
 function stats = measure(cfg, code, snrDB, nFrames)
-% Одинаковая методика измерения на сетке выбора и в контрольной серии.
+% Одна строка таблицы содержит результаты трёх MCS при одном SNR.
 snrDB = snrDB(:);
 frames = repmat(nFrames, size(snrDB));
 fails = zeros(numel(snrDB), height(cfg.mcs));
@@ -7,6 +7,7 @@ ber = zeros(size(fails));
 meanIter = zeros(size(snrDB));
 for i = 1:numel(snrDB)
     [errors, it] = experiment.trial(cfg, code, snrDB(i), nFrames);
+    % Для BLER достаточно одной ошибки в блоке. Для BER считаем все ошибки.
     fails(i,:) = sum(errors > 0, 1);
     ber(i,:) = sum(errors, 1) / (nFrames*cfg.K);
     meanIter(i) = mean(it);

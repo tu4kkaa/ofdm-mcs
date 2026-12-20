@@ -1,5 +1,5 @@
 function saveResults(cfg, results)
-% Таблицы CSV и небольшой снимок параметров без локальных путей.
+% Сохраняем таблицы, параметры запуска и сводку результатов.
 if ~isfolder(cfg.tablesDir)
     mkdir(cfg.tablesDir);
 end
@@ -14,6 +14,7 @@ environment = ['MATLAB ' version ' · Communications Toolbox'];
 if ~isempty(comm)
     environment = [environment ' ' comm(1).Version];
 end
+% В MAT-файле храним саму матрицу P, без локальных путей.
 params = rmfield(cfg,{'resultsDir','tablesDir','figuresDir','matrixFile'});
 params.P = load(cfg.matrixFile,'-ascii');
 save(fullfile(cfg.resultsDir,'results.mat'),'params','results','environment');

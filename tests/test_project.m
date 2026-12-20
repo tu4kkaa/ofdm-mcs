@@ -1,5 +1,5 @@
 function tests = test_project
-% Запуск из корня проекта командой assertSuccess(runtests('tests')).
+% Запуск из корня проекта — assertSuccess(runtests('tests')).
 tests = functiontests(localfunctions);
 end
 
@@ -16,7 +16,7 @@ for M = [4 16]
     verifyEqual(tc, mean(abs(x).^2), 1, 'AbsTol',1e-12);
     verifyEqual(tc, phy.qam_demod(x,M), bits);
 end
-% Порядок знаков 00, 01, 11, 10 на оси I.
+% Соседние уровни I различаются одним битом кода Грея.
 verifyEqual(tc,real(x([1 5 13 9]))*sqrt(10),[3 1 -1 -3],'AbsTol',1e-12);
 verifyEqual(tc,phy.qpskLLR([1+1i; -1+1i],1), ...
     2*sqrt(2)*[1;1;-1;1],'AbsTol',1e-12);
@@ -63,7 +63,7 @@ end
 
 function testControlAndSkip(tc)
 cfg = project_config();
-% Синтетическая проверка формулы. Значения не используются в run_project.
+% Задаём известные потери, чтобы проверить расчёт скорости и учёт пропусков.
 control = array2table([4 100 0 100 100; 10 100 0 21 100; 18 100 0 0 4], ...
     'VariableNames',{'SNR_dB','Frames','Fail1','Fail2','Fail3'});
 [rows,t] = experiment.evaluate(cfg,control,[1;1;3]);

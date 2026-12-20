@@ -1,5 +1,5 @@
 function plotResults(cfg, results)
-% Единые цвета режимов на всех рисунках. Настройки MATLAB не изменяются.
+% Показываем графики и сохраняем их в формате PNG.
 if ~isfolder(cfg.figuresDir)
     mkdir(cfg.figuresDir);
 end
@@ -25,7 +25,7 @@ if any(ok)
         'MarkerSize',7, 'MarkerFaceColor','w', 'LineStyle','none', ...
         'LineWidth',1.5,'DisplayName','OFDM, 95%-й интервал Уилсона');
 end
-% Для точки без ошибок ноль не определён на логарифмической оси.
+% При нуле ошибок показываем верхнюю границу интервала Уилсона.
 if any(~ok)
     semilogy(ax,data.EbN0_dB(~ok),data.Upper95(~ok),'v', ...
         'Color',colors(3,:),'MarkerSize',8,'LineWidth',1.5, ...
@@ -64,7 +64,7 @@ if isBLER
     yticks(ax,unique([0 cfg.blerLimit 0.25 0.5 0.75 1]));
     ylim(ax,[-0.04 1.04]); ylabel(ax,'BLER');
 else
-    % Выбираем по G только среди режимов, прошедших ограничение BLER.
+    % Звезда отмечает выбранный режим, крест — пропуск передачи.
     used = data.Choice > 0;
     plot(ax,x(used),data.SelectedG_Mbps(used),'p','LineStyle','none', ...
         'Color',colors(4,:),'MarkerFaceColor',colors(4,:), ...

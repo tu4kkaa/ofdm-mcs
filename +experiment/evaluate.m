@@ -1,5 +1,5 @@
 function [bySNR, summary] = evaluate(cfg, control, choice)
-% В итог попадают только новые данные пункта 4, по 100 кадров на SNR.
+% Сравниваем четыре стратегии на одних и тех же контрольных кадрах.
 assert(isequal(control.SNR_dB,cfg.testSNR(:)) && ...
     all(control.Frames == cfg.testBlocks), 'Неверная контрольная серия.');
 choice = choice(:);
@@ -7,7 +7,7 @@ n = control.Frames;
 assert(numel(choice) == numel(n) && all(ismember(choice, [0; cfg.mcs.ID])));
 fixedFail = [control.Fail1 control.Fail2 control.Fail3];
 
-% ID 0 даёт ноль битов и занимает 28 мкс на каждый пропущенный кадр.
+% По умолчанию кадр пропущен. Для выбранной MCS берём её потери и время.
 adaptiveFail = n;
 timeUs = n * cfg.skipUs;
 for m = 1:height(cfg.mcs)
@@ -21,7 +21,7 @@ bySNR.AdaptiveFail = adaptiveFail;
 bySNR.Delivered_bits = cfg.K * (n - adaptiveFail);
 bySNR.Time_us = timeUs;
 
-% При разных длинах кадров делим суммарное число битов на суммарное время.
+% Длины кадров различаются, поэтому скорость считаем по суммарному времени.
 total = sum(n);
 failed = [sum(fixedFail,1).'; sum(adaptiveFail)];
 duration = [total * cfg.mcs.Time_us; sum(timeUs)];

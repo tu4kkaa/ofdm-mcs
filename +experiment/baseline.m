@@ -1,5 +1,5 @@
 function [channels, ber] = baseline(cfg)
-%BASELINE Проверка каналов A и B, затем серия BER для QPSK в канале A.
+% Проверка обоих каналов без шума и оценка BER в канале A.
 n = cfg.cleanSymbols;
 bits = rand(2*numel(cfg.tones), n) >= 0.5;
 symbols = phy.qam_mod(bits, 4);
@@ -16,7 +16,7 @@ channels = table(["A"; "B"], repmat(numel(bits),2,1), errors, ...
     {'Channel','Bits','Errors','BER','EVM_pct'});
 assert(all(errors == 0), 'Ошибка OFDM без шума.');
 
-% В QPSK на активной поднесущей Eb = Es/2 = 0.5.
+% Символ QPSK несёт два бита, поэтому при Es = 1 энергия бита Eb = 0,5.
 db = cfg.ebN0dB(:);
 bitsPerSymbol = 2*numel(cfg.tones);
 maxSymbols = floor(cfg.berMaxBits / bitsPerSymbol);
@@ -42,7 +42,7 @@ ber = table(db, count, errors, errors./count, phy.qpskBER(db), lo, hi, ...
 end
 
 function [lo, hi] = wilsonInterval(errors, n)
-% Оценка неопределённости по Уилсону, номинальный уровень 95%.
+% Границы 95%-го интервала Уилсона для доли ошибочных битов.
 p = errors ./ n;
 z = 1.95996398454005;
 denom = 1 + z^2 ./ n;

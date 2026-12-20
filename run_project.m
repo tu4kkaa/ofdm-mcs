@@ -1,4 +1,4 @@
-% OFDM, вариант 7. Запуск из корневой папки проекта.
+% Вариант 7. Проверка OFDM и выбор MCS по отношению Es/N0.
 cfg = project_config();
 results = experiment.runAll(cfg);
 

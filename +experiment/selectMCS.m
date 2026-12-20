@@ -1,9 +1,11 @@
 function selection = selectMCS(cfg, stats)
-% Ровно 10% потерь допустимы. При равной скорости выбираем меньший ID.
+% Выбираем максимальную скорость среди MCS с BLER не выше порога.
 bler = [stats.BLER1 stats.BLER2 stats.BLER3];
 score = [stats.G1_Mbps stats.G2_Mbps stats.G3_Mbps];
 score(bler > cfg.blerLimit) = -Inf;
-[best, choice] = max(score, [], 2);
+[best, choice] = max(score, [], 2);  % При равенстве выбираем меньший ID.
+
+% Если все режимы исключены, ID 0 обозначает пропуск передачи.
 skip = best == -Inf;
 choice(skip) = 0;
 best(skip) = 0;
