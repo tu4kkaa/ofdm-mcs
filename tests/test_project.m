@@ -47,6 +47,20 @@ verifySize(tc,code.encoder.ParityCheckMatrix,[324 648]);
 verifyEqual(tc,errors,zeros(8,3));
 verifySize(tc,it,[8 1]);
 verifyTrue(tc,all(it >= 1 & it <= cfg.maxIter));
+
+% Перестановка меняет только порядок столбцов ошибок.
+state = rng;
+[errors,it] = experiment.trial(cfg,code,2,8);
+order = [2 3 1];
+cfg.mcs = cfg.mcs(order,:);
+rng(state);
+[reordered,itLast] = experiment.trial(cfg,code,2,8);
+verifyEqual(tc,reordered,errors(:,order));
+verifyEqual(tc,itLast,it);
+
+cfg.mcs = cfg.mcs(~cfg.mcs.Coded,:);
+[~,noLDPC] = experiment.trial(cfg,[],Inf,8);
+verifyEqual(tc,isnan(noLDPC),true(8,1));
 end
 
 function testThresholdAndLookup(tc)

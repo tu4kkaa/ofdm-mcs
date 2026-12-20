@@ -1,31 +1,8 @@
-% !TeX program = xelatex
-% Компиляция из папки с исходником командой xelatex main.tex
-% Рисунки и таблицы берутся из results рядом с исходником либо уровнем выше.
 \documentclass[12pt,a4paper]{article}
-
-% В полной версии 5 страниц основного текста и титульный лист.
-% Для 5 страниц вместе с титульным листом замените \shorttasksfalse на \shorttaskstrue.
-% В этом случае сокращается только постановка задачи.
-\newif\ifshorttasks
-\shorttasksfalse
-
-% Данные для титульного листа и последнего раздела.
-% Пример заполнения группы
-% \newcommand{\GroupNumber}{Номер группы}
-% Замените каждую конструкцию \rule{...}{...} текстом внутри внешних скобок.
-\newcommand{\StudentOne}{\rule{45mm}{0.4pt}}
-\newcommand{\StudentTwo}{\rule{45mm}{0.4pt}}
-\newcommand{\GroupNumber}{\rule{45mm}{0.4pt}}
-\newcommand{\WorkOne}{\rule{96mm}{0.4pt}}
-\newcommand{\WorkTwo}{\rule{96mm}{0.4pt}}
-\newcommand{\City}{Москва}
-\newcommand{\ReportYear}{2026}
 
 \usepackage[left=30mm,right=15mm,top=20mm,bottom=20mm,footskip=11mm]{geometry}
 \usepackage{fontspec,polyglossia}
 \setmainlanguage{russian}
-\setotherlanguage{english}
-% Основной шрифт - Times New Roman. Резервный нужен для систем без него.
 \IfFontExistsTF{Times New Roman}
   {\setmainfont{Times New Roman}}
   {\IfFontExistsTF{Liberation Serif}
@@ -39,66 +16,70 @@
 \setlength{\parskip}{2pt}
 \setlength{\emergencystretch}{2em}
 \linespread{1.08}
+\setlist[enumerate]{label=\arabic*.,leftmargin=7mm,labelsep=2.1mm,
+                    itemsep=3pt,parsep=0pt,topsep=3pt,partopsep=0pt}
 \pagestyle{plain}
 \raggedbottom
 
-% Нумерация разделов, рисунков и таблиц сквозная.
-\newcommand{\heading}[1]{%
+\newcommand{\heading}[1]{
   \par\refstepcounter{section}\noindent
   {\fontsize{14}{17}\selectfont\bfseries\thesection\quad #1\par}\nobreak\vspace{2pt}}
-\newcommand{\subhead}[1]{%
+
+\newcommand{\subhead}[1]{
   \par\addvspace{5pt}\noindent\textbf{#1}\par\nobreak}
-\newcommand{\figcaption}[1]{%
+
+\newcommand{\figcaption}[1]{
   \refstepcounter{figure}{\centering\small Рисунок~\thefigure. #1\par}}
-\newcommand{\graph}[3]{%
+
+\newcommand{\graph}[3]{
   \par\addvspace{3pt}\begingroup\centering
   \includegraphics[height=#1,width=\linewidth,keepaspectratio]{\DataDir/figures/#2.png}\par
   \nobreak\figcaption{#3}\endgroup\addvspace{4pt}}
-\newcommand{\tabcaption}[1]{%
-  \par\addvspace{4pt}\refstepcounter{table}%
+
+\newcommand{\tabcaption}[1]{
+  \par\addvspace{4pt}\refstepcounter{table}
   \noindent Таблица~\thetable. #1\par\nobreak}
-\newenvironment{reporttable}[1]{%
-  \par\begingroup\small\centering\setlength{\tabcolsep}{3.5pt}%
-  \renewcommand{\arraystretch}{1.03}%
+
+\newenvironment{reporttable}[1]{
+  \par\begingroup\small\centering\setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.03}
   \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule
 }{\bottomrule\end{tabular*}\par\endgroup\addvspace{3pt}}
-\setlist[enumerate]{label=\arabic*.,leftmargin=7mm,labelsep=2.1mm,
-                    itemsep=1.2pt,parsep=0pt,topsep=1pt,partopsep=0pt}
 
-% Поддерживаются и папка report в проекте, и отдельный комплект для сборки.
-\IfFileExists{results/tables/summary.csv}{\def\DataDir{results}}{%
-  \IfFileExists{../results/tables/summary.csv}{\def\DataDir{../results}}{%
-    \PackageError{ofdm}{The results directory was not found}
-      {Unpack the report archive with its results folder or run run_project in MATLAB.}}}
+\IfFileExists{results/tables/summary.csv}
+  {\def\DataDir{results}}
+  {\def\DataDir{../results}}
+
 \newcommand{\readcsv}[2]{\pgfplotstableread[col sep=comma]{\DataDir/tables/#1.csv}#2}
 \newcommand{\getval}[4]{\pgfplotstablegetelem{#2}{#3}\of#1\edef#4{\pgfplotsretval}}
 \newcommand{\printval}[2]{\pgfmathprintnumber[fixed,fixed zerofill,precision=#2,use comma,1000 sep={\,}]{#1}}
 \newcommand{\numval}[4]{\getval{#1}{#2}{#3}{\rawval}\printval{\rawval}{#4}}
-\newcommand{\scival}[3]{\getval{#1}{#2}{#3}{\rawval}%
-  \pgfmathprintnumber[sci,precision=2,use comma]{\rawval}}
-\newcommand{\lossval}[1]{\getval{\totals}{#1}{Loss}{\rawval}%
-  \edef\percentage{\fpeval{100*\rawval}}\printval{\percentage}{2}}
+\newcommand{\scival}[3]{\getval{#1}{#2}{#3}{\rawval}\pgfmathprintnumber[sci,precision=2,use comma]{\rawval}}
+\newcommand{\lossval}[1]{\getval{\totals}{#1}{Loss}{\rawval}\edef\percentage{\fpeval{100*\rawval}}\printval{\percentage}{2}}
 \newcommand{\modeid}[1]{\ifcase#1 Пропуск\or QPSK + LDPC\or QPSK\or 16-QAM\fi}
 \newcommand{\choiceof}[2]{\getval{#1}{#2}{Choice}{\chosenid}\modeid{\chosenid}}
 
-% В CSV строки нумеруются с нуля. Порядок задан в project_config.m.
 \newcommand{\moderow}[2]{#2 &
   \numval{\modes}{#1}{PayloadBits}{0} & \numval{\modes}{#1}{Symbols}{0} &
   \numval{\modes}{#1}{PadBits}{0} & \numval{\modes}{#1}{Time_us}{0} &
   \numval{\modes}{#1}{Rate_Mbps}{4}\\}
+
 \newcommand{\selrow}[1]{\numval{\griddata}{#1}{SNR_dB}{0} &
   \numval{\griddata}{#1}{BLER1}{4} & \numval{\griddata}{#1}{BLER2}{4} &
   \numval{\griddata}{#1}{BLER3}{4} & \choiceof{\griddata}{#1} &
   \numval{\griddata}{#1}{SelectedG_Mbps}{3}\\}
+
 \newcommand{\ctrlrow}[1]{\numval{\control}{#1}{SNR_dB}{0} &
   \choiceof{\control}{#1} & \numval{\control}{#1}{Fail1}{0} &
   \numval{\control}{#1}{Fail2}{0} & \numval{\control}{#1}{Fail3}{0} &
   \numval{\control}{#1}{AdaptiveFail}{0}\\}
+
 \newcommand{\totalrow}[2]{#2 & \numval{\totals}{#1}{Failed}{0} &
   \numval{\totals}{#1}{Delivered_bits}{0} & \numval{\totals}{#1}{Time_us}{0} &
   \numval{\totals}{#1}{Goodput_Mbps}{4} & \lossval{#1}\\}
 
 \begin{document}
+
 \readcsv{channels}{\channels}
 \readcsv{clean}{\clean}
 \readcsv{modes}{\modes}
@@ -142,22 +123,14 @@
 
     \vfill
 
-    \City\\
-    \ReportYear
+    Москва\\
+    2026
   \end{center}
 \end{titlepage}
 \setcounter{page}{2}
 
-\ifshorttasks
-\linespread{1.00}\selectfont
-\heading{Постановка задачи}
-Разработать симулятор OFDM, проверить передачу QPSK в каналах A и B и сравнить BER с теорией. В варианте~7 выбрать режим передачи по состоянию канала и оценить выигрыш адаптации относительно трёх фиксированных режимов.
-\par\addvspace{8pt}
-\else
 \begingroup
 \linespread{1.18}\selectfont
-\setlist[enumerate]{label=\arabic*.,leftmargin=7mm,labelsep=2.1mm,
-                    itemsep=3pt,parsep=0pt,topsep=3pt,partopsep=0pt}
 \heading{Постановка задачи}
 Разработать симулятор физического уровня (Link Level Simulator, LLS) с при\-ме\-не\-ни\-ем OFDM. Проверить базовую модель, дополнить её одним исследуемым блоком по на\-зна\-чен\-но\-му варианту и провести численный эксперимент.
 
@@ -185,7 +158,6 @@
 \par\endgroup
 \newpage
 \linespread{1.10}\selectfont
-\fi
 
 \heading{Построение и проверка модели OFDM}
 В MATLAB R2025b мы сначала проверили передачу QPSK без кода. Затем добавили 16-QAM, кодирование LDPC из Communications Toolbox 25.2 и выбор режима по SNR. Передатчик, канал и приёмник объединили в функции \textit{phy.link} (рисунок~1). Функция \textit{experiment.trial} сравнивает три режима на одних и тех же данных.
@@ -212,7 +184,6 @@
 \end{tikzpicture}\par
 \figcaption{Схема модели физического уровня OFDM}
 \endgroup
-
 
 \subhead{2.1 Формирование и приём OFDM-символа}
 \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
