@@ -1,167 +1,328 @@
-% Сначала выполните run_project с параметрами варианта 7.
-% Запуск XeLaTeX из каталога report. Числа и рисунки читаются из results.
+% !TeX program = xelatex
+% Компиляция из папки с исходником командой xelatex main.tex
+% Рисунки и таблицы берутся из results рядом с исходником либо уровнем выше.
 \documentclass[12pt,a4paper]{article}
-\usepackage[margin=19mm,top=18mm,bottom=19mm,footskip=10mm]{geometry}
+
+% В полной версии 5 страниц основного текста и титульный лист.
+% Для 5 страниц вместе с титульным листом замените \shorttasksfalse на \shorttaskstrue.
+% В этом случае сокращается только постановка задачи.
+\newif\ifshorttasks
+\shorttasksfalse
+
+% Данные для титульного листа и последнего раздела.
+% Пример заполнения группы
+% \newcommand{\GroupNumber}{Номер группы}
+% Замените каждую конструкцию \rule{...}{...} текстом внутри внешних скобок.
+\newcommand{\StudentOne}{\rule{45mm}{0.4pt}}
+\newcommand{\StudentTwo}{\rule{45mm}{0.4pt}}
+\newcommand{\GroupNumber}{\rule{45mm}{0.4pt}}
+\newcommand{\WorkOne}{\rule{96mm}{0.4pt}}
+\newcommand{\WorkTwo}{\rule{96mm}{0.4pt}}
+\newcommand{\City}{Москва}
+\newcommand{\ReportYear}{2026}
+
+\usepackage[left=30mm,right=15mm,top=20mm,bottom=20mm,footskip=11mm]{geometry}
 \usepackage{fontspec,polyglossia}
 \setmainlanguage{russian}
-\IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{Times New Roman}}
-\IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}}{\setsansfont{Arial}}
-\usepackage{amsmath,graphicx,booktabs,tikz,pgfplotstable,xfp}
+\setotherlanguage{english}
+% Основной шрифт - Times New Roman. Резервный нужен для систем без него.
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\IfFontExistsTF{Liberation Serif}
+     {\setmainfont{Liberation Serif}}
+     {\setmainfont{DejaVu Serif}}}
+\usepackage{amsmath,graphicx,booktabs,array,enumitem,xfp}
+\usepackage{tikz,pgfplotstable}
 \usetikzlibrary{arrows.meta,positioning}
 \pgfplotsset{compat=1.17}
-\definecolor{navy}{HTML}{17364C}
-\definecolor{teal}{HTML}{006F63}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt}
-\setlength{\abovedisplayskip}{5pt}
-\setlength{\belowdisplayskip}{5pt}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{2pt}
 \setlength{\emergencystretch}{2em}
+\linespread{1.08}
+\pagestyle{plain}
 \raggedbottom
-\newcommand{\heading}[2]{\noindent{\sffamily\small\bfseries\color{teal}ВАРИАНТ 7\quad /\quad #1}\par
-{\sffamily\bfseries\color{navy}\LARGE #2\par}\vspace{2pt}}
-\newcommand{\subhead}[1]{\par\medskip{\sffamily\bfseries\color{teal}#1}\par}
-\newcommand{\pictureof}[3]{\par\begingroup\centering
-\includegraphics[width=\linewidth,height=#1,keepaspectratio]{../results/figures/#2.png}\par
-{\small\itshape #3\par}\endgroup}
-\newcommand{\readcsv}[2]{\pgfplotstableread[col sep=comma]{../results/tables/#1.csv}#2}
+
+% Нумерация разделов, рисунков и таблиц сквозная.
+\newcommand{\heading}[1]{%
+  \par\refstepcounter{section}\noindent
+  {\fontsize{14}{17}\selectfont\bfseries\thesection\quad #1\par}\nobreak\vspace{2pt}}
+\newcommand{\subhead}[1]{%
+  \par\addvspace{5pt}\noindent\textbf{#1}\par\nobreak}
+\newcommand{\figcaption}[1]{%
+  \refstepcounter{figure}{\centering\small Рисунок~\thefigure. #1\par}}
+\newcommand{\graph}[3]{%
+  \par\addvspace{3pt}\begingroup\centering
+  \includegraphics[height=#1,width=\linewidth,keepaspectratio]{\DataDir/figures/#2.png}\par
+  \nobreak\figcaption{#3}\endgroup\addvspace{4pt}}
+\newcommand{\tabcaption}[1]{%
+  \par\addvspace{4pt}\refstepcounter{table}%
+  \noindent Таблица~\thetable. #1\par\nobreak}
+\newenvironment{reporttable}[1]{%
+  \par\begingroup\small\centering\setlength{\tabcolsep}{3.5pt}%
+  \renewcommand{\arraystretch}{1.03}%
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule
+}{\bottomrule\end{tabular*}\par\endgroup\addvspace{3pt}}
+\setlist[enumerate]{label=\arabic*.,leftmargin=7mm,labelsep=2.1mm,
+                    itemsep=1.2pt,parsep=0pt,topsep=1pt,partopsep=0pt}
+
+% Поддерживаются и папка report в проекте, и отдельный комплект для сборки.
+\IfFileExists{results/tables/summary.csv}{\def\DataDir{results}}{%
+  \IfFileExists{../results/tables/summary.csv}{\def\DataDir{../results}}{%
+    \PackageError{ofdm}{The results directory was not found}
+      {Unpack the report archive with its results folder or run run_project in MATLAB.}}}
+\newcommand{\readcsv}[2]{\pgfplotstableread[col sep=comma]{\DataDir/tables/#1.csv}#2}
 \newcommand{\getval}[4]{\pgfplotstablegetelem{#2}{#3}\of#1\edef#4{\pgfplotsretval}}
-\newcommand{\numval}[4]{\getval{#1}{#2}{#3}{\rawval}\pgfmathprintnumber[fixed,precision=#4,use comma,1000 sep={\,}]{\rawval}}
-\newcommand{\scival}[3]{\getval{#1}{#2}{#3}{\rawval}\pgfmathprintnumber[sci,precision=2,use comma]{\rawval}}
-\newcommand{\percentval}[3]{\getval{#1}{#2}{#3}{\rawval}\edef\aspercent{\fpeval{100*\rawval}}\pgfmathprintnumber[fixed,precision=2,use comma]{\aspercent}\,\%}
+\newcommand{\printval}[2]{\pgfmathprintnumber[fixed,fixed zerofill,precision=#2,use comma,1000 sep={\,}]{#1}}
+\newcommand{\numval}[4]{\getval{#1}{#2}{#3}{\rawval}\printval{\rawval}{#4}}
+\newcommand{\scival}[3]{\getval{#1}{#2}{#3}{\rawval}%
+  \pgfmathprintnumber[sci,precision=2,use comma]{\rawval}}
+\newcommand{\lossval}[1]{\getval{\totals}{#1}{Loss}{\rawval}%
+  \edef\percentage{\fpeval{100*\rawval}}\printval{\percentage}{2}}
 \newcommand{\modeid}[1]{\ifcase#1 Пропуск\or QPSK + LDPC\or QPSK\or 16-QAM\fi}
 \newcommand{\choiceof}[2]{\getval{#1}{#2}{Choice}{\chosenid}\modeid{\chosenid}}
-\newcommand{\selrow}[1]{\numval{\griddata}{#1}{SNR_dB}{0}&\numval{\griddata}{#1}{BLER1}{4}&\numval{\griddata}{#1}{BLER2}{4}&\numval{\griddata}{#1}{BLER3}{4}&\choiceof{\griddata}{#1}&\numval{\griddata}{#1}{SelectedG_Mbps}{3}\\}
-\newcommand{\ctrlrow}[1]{\numval{\controldata}{#1}{SNR_dB}{0}&\choiceof{\controldata}{#1}&\numval{\controldata}{#1}{Fail1}{0}&\numval{\controldata}{#1}{Fail2}{0}&\numval{\controldata}{#1}{Fail3}{0}&\numval{\controldata}{#1}{AdaptiveFail}{0}\\}
-\newcommand{\totalrow}[2]{#2&\numval{\summarydata}{#1}{Delivered_bits}{0}&\numval{\summarydata}{#1}{Time_us}{0}&\numval{\summarydata}{#1}{Goodput_Mbps}{4}&\percentval{\summarydata}{#1}{Loss}\\}
+
+% В CSV строки нумеруются с нуля. Порядок задан в project_config.m.
+\newcommand{\moderow}[2]{#2 &
+  \numval{\modes}{#1}{PayloadBits}{0} & \numval{\modes}{#1}{Symbols}{0} &
+  \numval{\modes}{#1}{PadBits}{0} & \numval{\modes}{#1}{Time_us}{0} &
+  \numval{\modes}{#1}{Rate_Mbps}{4}\\}
+\newcommand{\selrow}[1]{\numval{\griddata}{#1}{SNR_dB}{0} &
+  \numval{\griddata}{#1}{BLER1}{4} & \numval{\griddata}{#1}{BLER2}{4} &
+  \numval{\griddata}{#1}{BLER3}{4} & \choiceof{\griddata}{#1} &
+  \numval{\griddata}{#1}{SelectedG_Mbps}{3}\\}
+\newcommand{\ctrlrow}[1]{\numval{\control}{#1}{SNR_dB}{0} &
+  \choiceof{\control}{#1} & \numval{\control}{#1}{Fail1}{0} &
+  \numval{\control}{#1}{Fail2}{0} & \numval{\control}{#1}{Fail3}{0} &
+  \numval{\control}{#1}{AdaptiveFail}{0}\\}
+\newcommand{\totalrow}[2]{#2 & \numval{\totals}{#1}{Failed}{0} &
+  \numval{\totals}{#1}{Delivered_bits}{0} & \numval{\totals}{#1}{Time_us}{0} &
+  \numval{\totals}{#1}{Goodput_Mbps}{4} & \lossval{#1}\\}
+
 \begin{document}
-\raggedright
-\IfFileExists{../results/tables/summary.csv}{}{\PackageError{ofdm}{Run run_project in MATLAB first}{Missing results/tables/summary.csv}}
-\readcsv{channels}{\chdata}
+\readcsv{channels}{\channels}
+\readcsv{clean}{\clean}
+\readcsv{modes}{\modes}
 \readcsv{ber}{\berdata}
 \readcsv{selection}{\griddata}
-\readcsv{by_snr}{\controldata}
-\readcsv{summary}{\summarydata}
-\getval{\summarydata}{0}{Goodput_Mbps}{\gA}
-\getval{\summarydata}{1}{Goodput_Mbps}{\gB}
-\getval{\summarydata}{2}{Goodput_Mbps}{\gC}
-\getval{\summarydata}{3}{Goodput_Mbps}{\gD}
+\readcsv{by_snr}{\control}
+\readcsv{summary}{\totals}
+\getval{\totals}{0}{Goodput_Mbps}{\gA}
+\getval{\totals}{1}{Goodput_Mbps}{\gB}
+\getval{\totals}{2}{Goodput_Mbps}{\gC}
+\getval{\totals}{3}{Goodput_Mbps}{\gD}
 \edef\gain{\fpeval{100*(\gD/max(\gA,\gB,\gC)-1)}}
-\heading{01}{Адаптивный выбор MCS в системе OFDM}
-Цель работы — проверить модель физического уровня OFDM и определить, как выбор схемы модуляции и кодирования по состоянию канала влияет на скорость доставки и потери блоков.
 
-В MATLAB последовательно выполняются проверка тракта, измерение характеристик трёх схем, построение таблицы выбора и её проверка на новых данных. Версии MATLAB и Communications Toolbox сохраняются вместе с результатами запуска.
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{center}
+    \textbf{Федеральное государственное автономное образовательное учреждение\\
+      высшего образования\\
+      «Национальный исследовательский университет\\
+      "Высшая школа экономики"»}
 
-\subhead{Передатчик и приёмник}
-\par\begingroup\centering
-\begin{tikzpicture}[font=\sffamily\small,
- stage/.style={draw=navy!42,fill=navy!4,minimum height=13mm,minimum width=34mm,align=center,rounded corners=2pt},
- flow/.style={-{Stealth[length=2mm]},thick,draw=teal}]
-\node[stage] (a) {324 бита\\данных};
-\node[stage,right=6mm of a] (b) {Кодирование\\и заполнение};
-\node[stage,right=6mm of b] (c) {QPSK или\\16-QAM};
-\node[stage,right=6mm of c] (d) {Поднесущие,\\ОБПФ и CP};
-\node[stage,below=9mm of d,fill=teal!10] (e) {Канал A\\и шум};
-\node[stage,left=6mm of e] (f) {Снятие CP,\\БПФ и тоны};
-\node[stage,left=6mm of f] (g) {Удаление\\заполнения};
-\node[stage,left=6mm of g] (h) {Решения или\\LLR и LDPC};
-\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,f/g,g/h}\draw[flow] (\u)--(\v);
-\end{tikzpicture}
+    \vfill
 
-{\small\itshape Рис. 1. Передача блока в варианте 7. Ошибки считаются по 324 исходным битам.}
+    {\Large\bfseries ОТЧЁТ ПО ИТОГОВОМУ ПРОЕКТУ\par}
+    \vspace{5mm}
+    {\Large\bfseries «Разработка и исследование модели\\
+      системы связи OFDM»\par}
+    \vspace{4mm}
+    {\large Вариант 7. Адаптивный выбор MCS\par}
+
+    \vfill
+
+    \begin{flushright}
+      \renewcommand{\arraystretch}{1.5}
+      \begin{tabular}{@{}ll@{}}
+        Выполнили & Тучин Игорь Артемович\\
+                  & Тупицкий Даниил Сергеевич\\
+        Группа    & МЦИТ261
+      \end{tabular}
+    \end{flushright}
+
+    \vfill
+
+    \City\\
+    \ReportYear
+  \end{center}
+\end{titlepage}
+\setcounter{page}{2}
+
+\ifshorttasks
+\linespread{1.00}\selectfont
+\heading{Постановка задачи}
+Разработать симулятор OFDM, проверить передачу QPSK в каналах A и B и сравнить BER с теорией. В варианте~7 выбрать режим передачи по состоянию канала и оценить выигрыш адаптации относительно трёх фиксированных режимов.
+\par\addvspace{8pt}
+\else
+\begingroup
+\linespread{1.18}\selectfont
+\setlist[enumerate]{label=\arabic*.,leftmargin=7mm,labelsep=2.1mm,
+                    itemsep=3pt,parsep=0pt,topsep=3pt,partopsep=0pt}
+\heading{Постановка задачи}
+Разработать симулятор физического уровня (Link Level Simulator, LLS) с при\-ме\-не\-ни\-ем OFDM. Проверить базовую модель, дополнить её одним исследуемым блоком по на\-зна\-чен\-но\-му варианту и провести численный эксперимент.
+
+\subhead{Общая часть. Базовая модель OFDM}
+\begin{enumerate}
+  \item Сгенерируйте случайные биты и сформируйте QPSK-символы.
+  \item Разместите символы на активных поднесущих, выполните $x=\sqrt{N}\,\mathrm{ifft}(X)$ и добавьте CP. Сформируйте последовательность разных OFDM-символов.
+  \item Удалите CP, выполните $Y=\mathrm{fft}(y)/\sqrt{N}$, извлеките активные поднесущие и восстановите биты. Проверьте $\mathrm{BER}=0$ без шума.
+  \item Добавьте комплексный белый гауссовский шум (АБГШ). Постройте BER от $E_b/N_0$ ($0{:}2{:}10$~дБ) и сравните с теоретической кривой BER для QPSK.
+  \item Добавьте многолучевой канал B, выполните эквализацию $Y[k]/H[k]$, где $H=\mathrm{fft}(h,N)$. Убедитесь, что без шума при $\mathrm{CP}=16$ биты восстанавливаются без ошибок.
+\end{enumerate}
+
+\subhead{Вариант 7. Адаптивный выбор MCS}
+\noindent Цель - выбрать режим передачи по состоянию канала и оценить выигрыш адаптации.
+
+\noindent Исходные данные. Канал A, блок из 324 информационных битов. Три схемы модуляции и кодирования (MCS) - QPSK с LDPC $1/2$, QPSK без кода и 16-QAM без кода. Средняя энергия символа $E_s=1$. Для LDPC допускается не более 20 итераций. Сетка $E_s/N_0$ от 0 до 20~дБ с шагом 2~дБ.
+\begin{enumerate}
+  \item Реализуйте три режима и проверьте отсутствие ошибок без шума. В~16-QAM ис\-поль\-зуй\-те нормированное созвездие, для кодированного режима вычислите LLR QPSK. Случайные биты заполнения удаляются на приёмнике.
+  \item Для каждого MCS постройте $\mathrm{BLER}(\mathrm{SNR})$ по 300 блокам на точку. Рассчитайте $R=K/T$ по таблице приложения и успешную скорость $G=R(1-\mathrm{BLER})$.
+  \item Для каждого значения SNR выберите MCS с максимальной $G$ среди режимов с BLER не выше $0{,}1$. Если допустимых режимов нет, отметьте отсутствие передачи. Составьте таблицу выбора MCS, для промежуточного SNR используйте ближайшую меньшую точку сетки.
+  \item Проверьте таблицу на новых данных. Передайте 100 кадров при $\mathrm{SNR}=4$~дБ, 100 при 10~дБ, 100 при 18~дБ. Считайте SNR известным приёмнику и передатчику, задержку обратной связи не моделируйте.
+  \item Повторите передачу с каждой из трёх фиксированных MCS на той же по\-сле\-до\-ва\-тель\-но\-сти SNR. Для пропущенного блока учитывайте длительность ин\-тер\-ва\-ла 28~мкс и ноль доставленных битов. Сравните суммарное число успешно доставленных битов, делённое на суммарное время, и долю недоставленных блоков.
+\end{enumerate}
+
 \par\endgroup
+\newpage
+\linespread{1.10}\selectfont
+\fi
 
-При частоте дискретизации 20 МГц размер БПФ равен 64. Данные занимают поднесущие $-26,\ldots,-1$ и $1,\ldots,26$. Остальные позиции нулевые. Синхронизация и оценка канала идеальны. Передатчик вычисляет $x=\sqrt{64}\,\mathrm{IFFT}(X)$ и добавляет циклический префикс из последних 16 отсчётов. Длительность символа равна $80/(20\cdot10^6)=4$ мкс. Преамбула отсутствует.
+\heading{Построение и проверка модели OFDM}
+В MATLAB R2025b мы сначала проверили передачу QPSK без кода. Затем добавили 16-QAM, кодирование LDPC из Communications Toolbox 25.2 и выбор режима по SNR. Передатчик, канал и приёмник объединили в функции \textit{phy.link} (рисунок~1). Функция \textit{experiment.trial} сравнивает три режима на одних и тех же данных.
 
-\subhead{Три режима передачи}
-Символ QPSK несёт два бита, символ 16-QAM — четыре. Нормировки $1/\sqrt{2}$ и $1/\sqrt{10}$ дают $E_s=1$. Соседние точки на каждой оси 16-QAM отличаются одним битом. Случайные биты дополняют кадр до целого числа OFDM-символов. Приёмник отбрасывает заполнение до принятия решения.
+\par\addvspace{5pt}
+\begingroup\centering
+\begin{tikzpicture}[
+  box/.style={draw,thin,align=center,text width=34mm,inner xsep=1mm,
+              minimum height=11mm,font=\fontsize{10.5}{11.7}\selectfont},
+  pathline/.style={-{Stealth[length=2mm]},semithick},
+  node distance=6mm and 5mm]
+  \node[box] (a) {Исходные биты\\и выбор MCS};
+  \node[box,right=of a] (b) {Кодирование\\и заполнение};
+  \node[box,right=of b] (c) {QPSK или\\16-QAM};
+  \node[box,right=of c] (d) {Поднесущие,\\ОБПФ и CP};
+  \node[box,below=of d] (e) {Канал A или B,\\добавление шума};
+  \node[box,left=of e] (f) {Удаление CP, БПФ,\\эквализация};
+  \node[box,left=of f] (g) {Удаление\\заполнения};
+  \node[box,left=of g] (h) {Решения по битам\\или LLR и LDPC};
+  \draw[pathline] (a)--(b); \draw[pathline] (b)--(c);
+  \draw[pathline] (c)--(d); \draw[pathline] (d)--(e);
+  \draw[pathline] (e)--(f); \draw[pathline] (f)--(g);
+  \draw[pathline] (g)--(h);
+\end{tikzpicture}\par
+\figcaption{Схема модели физического уровня OFDM}
+\endgroup
 
-\par\begingroup\centering\small
-\begin{tabular}{lrrrrr}\toprule
-Режим & Битов до заполн. & Символов & Доп. битов & $T$, мкс & $R$, Мбит/с\\\midrule
-QPSK + LDPC & 648 & 7 & 80 & 28 & 11,5714\\
-QPSK & 324 & 4 & 92 & 16 & 20,25\\
-16-QAM & 324 & 2 & 92 & 8 & 40,50\\\bottomrule
-\end{tabular}\par\endgroup
 
-\subhead{Кодирование и мягкие решения}
-QC-LDPC $(648,324)$ использует матрицу сдвигов из IEEE Std 802.11-2012, приложение F, таблица F-1(a). При $Z=27$ из $12\times24$ блоков получается проверочная матрица $324\times648$. Кодер и декодер Communications Toolbox настроены на эту матрицу. В декодер поступают 648 значений LLR в порядке $I_1,Q_1,I_2,Q_2,\ldots$
+\subhead{2.1 Формирование и приём OFDM-символа}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\textbf{Передатчик.} В базовой модели на один OFDM-символ генерируем 104 случайных бита. Разбиваем их на 52 пары. Каждую пару $(b_I,b_Q)$ преобразуем в символ QPSK
 \[
-L_I=2\sqrt2\,\mathrm{Re}(Y)/N_0,\qquad L_Q=2\sqrt2\,\mathrm{Im}(Y)/N_0.
+  s=\frac{(1-2b_I)+\mathrm{j}(1-2b_Q)}{\sqrt{2}}.
 \]
-Положительный LLR соответствует нулевому биту. Normalized Min-Sum с коэффициентом 0,75 останавливается при нулевом синдроме или после 20 итераций.
+Например, пара $(0,1)$ даёт $(1-\mathrm{j})/\sqrt{2}$. Деление на $\sqrt{2}$ обеспечивает единичную энергию символа. Первый бит задаёт знак действительной части, второй - мнимой.
+
+В векторе $X$ длины $N=64$ размещаем 52 символа на поднесущих от $-26$ до $-1$ и от 1 до 26. Остальные элементы равны нулю. Обратное БПФ даёт 64 временных отсчёта $x=\sqrt{N}\,\mathrm{ifft}(X)$. Множитель $\sqrt{N}$ сохраняет энергию сигнала.
+
+Последние 16 отсчётов копируем в начало символа. Так формируется циклический префикс (CP). При частоте дискретизации 20~МГц передача 80 отсчётов занимает 4~мкс. Символы с разными данными объединяем в непрерывный поток.
+
+\textbf{Канал.} В канале A к сигналу добавляется комплексный белый гауссовский шум. В канале B суммируются три копии сигнала с задержками 0, 3 и 8 отсчётов. Вектор амплитуд $[1;\,0{,}5;\,0{,}25]$ делим на его евклидову норму. Фильтруем весь поток, чтобы учесть влияние предыдущего символа на следующий.
+
+\textbf{Приёмник.} Синхронизацию и оценку канала считаем идеальными. Разбиваем поток на блоки по 80 отсчётов, удаляем первые 16 и выполняем прямое БПФ. Для каждой активной поднесущей восстанавливаем переданный символ
+\[
+  Y=\frac{\mathrm{fft}(y)}{\sqrt N},\qquad
+  H=\mathrm{fft}(h,N),\qquad
+  \widehat X[k]=\frac{Y[k]}{H[k]}.
+\]
+Здесь $h$ - импульсная характеристика канала. Префикс покрывает максимальную задержку в 8 отсчётов, поэтому после его удаления предыдущий символ не попадает в окно БПФ. В канале A $H[k]=1$. В канале B деление на $H[k]$ компенсирует изменение амплитуды и фазы каждой поднесущей.
+
+Восстанавливаем биты QPSK по знакам действительной и мнимой частей $\widehat X[k]$. Доля битов, не совпавших с исходными, даёт BER.
 
 \newpage
-\heading{02}{Проверка базовой модели}
-\subhead{Передача без шума}
-В канале A коэффициент передачи равен единице. В канале B к прямому сигналу добавляются копии с задержками 3 и 8 отсчётов. Вектор амплитуд $[1,0{,}5,0{,}25]$ делится на свою евклидову норму. Канал обрабатывает непрерывную последовательность различных OFDM-символов.
+\linespread{1.00}\selectfont
+\subhead{2.2 Проверка базовой модели}
+Без шума в каждом канале передано 1000 разных OFDM-символов, то есть \numval{\channels}{0}{Bits}{0} битов. В каналах A и B получено $\mathrm{BER}=0$. После эквализации относительная ошибка созвездия $\mathrm{EVM}=100\|\widehat X-X\|_2/\|X\|_2$ составила \scival{\channels}{0}{EVM_pct}\,\% и \scival{\channels}{1}{EVM_pct}\,\% соответственно. Отклонения объясняются округлением.
 
-После удаления префикса приёмник выполняет $Y=\mathrm{FFT}(y)/\sqrt{64}$. Префикс из 16 отсчётов покрывает максимальную задержку. Поэтому на активных тонах можно компенсировать действие канала делением $\widehat X[k]=Y[k]/H[k]$, где $H=\mathrm{FFT}(h,64)$. Погрешность восстановления созвездия оценивается по EVM.
-\[
- \mathrm{EVM}=100\,\frac{\lVert\widehat X-X\rVert_2}{\lVert X\rVert_2}\,\%.
-\]
-\par\begingroup\centering
-\begin{tabular}{lrrrr}\toprule
-Канал & Битов & Ошибок & BER & EVM, \%\\\midrule
-A & \numval{\chdata}{0}{Bits}{0}&\numval{\chdata}{0}{Errors}{0}&\numval{\chdata}{0}{BER}{5}&\scival{\chdata}{0}{EVM_pct}\\
-B & \numval{\chdata}{1}{Bits}{0}&\numval{\chdata}{1}{Errors}{0}&\numval{\chdata}{1}{BER}{5}&\scival{\chdata}{1}{EVM_pct}\\\bottomrule
-\end{tabular}\par\endgroup
-В отдельной проверке каждого MCS без шума все 100 блоков восстановлены без битовых ошибок. Для кодированного режима дополнительно проверен нулевой синдром отправленных слов.
+Для проверки с шумом в канале A учитываем, что QPSK переносит два бита на символ. При $E_s=1$ энергия бита $E_b=1/2$. Для линейного отношения $\gamma_b=E_b/N_0$ мощность шума равна $N_0=1/(2\gamma_b)$. Действительная и мнимая части шума независимы, дисперсия каждой равна $N_0/2$. Теоретическая BER равна $P_b=\tfrac12\operatorname{erfc}(\sqrt{\gamma_b})$.
 
-\subhead{Канал A с комплексным гауссовским шумом}
-Для некодированной QPSK на активной поднесущей $E_b=E_s/2=0{,}5$. При $\gamma_b=10^{(E_b/N_0)_{\text{дБ}}/10}$ дисперсия комплексного шума равна $N_0=0{,}5/\gamma_b$. Теория даёт $P_b=\tfrac12\operatorname{erfc}(\sqrt{\gamma_b})$.
+\graph{64mm}{ber}{BER в канале A и теоретическая кривая для QPSK}
 
-\pictureof{71mm}{ber}{Рис. 2. Сравнение BER с теорией QPSK и номинальные 95\%-е интервалы Уилсона.}
+Пакеты передавали до 100 ошибок или 20~млн битов. При $E_b/N_0=10$~дБ число ошибок составило \numval{\berdata}{5}{Errors}{0} на \numval{\berdata}{5}{Bits}{0} битов. BER составила \scival{\berdata}{5}{BER} при теоретической оценке \scival{\berdata}{5}{Theory}. Во всех шести точках теория попадает в 95\%-й интервал Уилсона.
 
-Статистика накапливается пакетами до 100 ошибок либо до предела в 20 млн битов с учётом целых символов. При 10 дБ зарегистрировано \numval{\berdata}{5}{Errors}{0} ошибок на \numval{\berdata}{5}{Bits}{0} битов. Измеренная BER равна \scival{\berdata}{5}{BER}, теоретическая — \scival{\berdata}{5}{Theory}. При малом числе ошибок точность оценки ограничена объёмом выборки.
+\subhead{2.3 Формирование кадра для трёх режимов}
+Кадр содержит 324 бита данных без преамбулы. Обе модуляции используют код Грея и $E_s=1$. В 16-QAM четыре бита задают пару координат из множества $\{\pm1,\pm3\}/\sqrt{10}$.
 
-\newpage
-\fontsize{11.3}{13.5}\selectfont
-\heading{03}{Выбор режима по качеству канала}
-В канале A при каждом $E_s/N_0$ от 0 до 20 дБ с шагом 2 дБ передано по 300 блоков каждой схемой. Мощность шума равна $10^{-\mathrm{SNR}_{\text{дБ}}/10}$. Блок считается недоставленным, если хотя бы один информационный бит ошибочен.
+\tabcaption{Параметры передачи блока из 324 информационных битов}
+\begin{reporttable}{lrrrrr}
+  Режим & Битов до заполнения & Символов OFDM & Заполнение, бит & $T$, мкс & $R$, Мбит/с\\\midrule
+  \moderow{0}{QPSK + LDPC}
+  \moderow{1}{QPSK}
+  \moderow{2}{16-QAM}
+\end{reporttable}
 
-\pictureof{53mm}{bler}{Рис. 3. BLER трёх схем и порог 0,1.}
+Для QPSK с LDPC кодер добавляет 324 проверочных бита. Чтобы передать 648 битов, нужны $\lceil648/104\rceil=7$ OFDM-символов. Добавляем $7\cdot104-648=80$ случайных битов. Тогда $T=7\cdot4=28$~мкс, а полезная скорость $R=324/28\approx11{,}57$~Мбит/с.
 
-При длительности кадра $T$ полезная скорость $R=324/T$ учитывает CP и заполнение. Алгоритм максимизирует $G=R(1-\mathrm{BLER})$ среди режимов с потерями не более 30 из 300 блоков. При отсутствии допустимого режима передача пропускается. Для промежуточного SNR используется ближайший нижний узел.
+Для QC-LDPC со скоростью $1/2$ матрица сдвигов $12\times24$ взята из таблицы~\mbox{F-1(a)} IEEE Std 802.11-2012. При $Z=27$ размер проверочной матрицы равен $324\times648$.
 
-\par\begingroup\centering\small
-\begin{tabular}{rrrrlr}\toprule
-$E_s/N_0$, дБ & LDPC & QPSK & 16-QAM & Выбор & $G$, Мбит/с\\\midrule
-\selrow{0}\selrow{1}\selrow{2}\selrow{3}\selrow{4}\selrow{5}
-\selrow{6}\selrow{7}\selrow{8}\selrow{9}\selrow{10}
-\bottomrule\end{tabular}\par\endgroup
-
-\pictureof{53mm}{goodput}{Рис. 4. Успешные скорости. Маркеры показывают решение с учётом порога BLER.}
-
-При 0, 2 и 10 дБ среднее число итераций LDPC составило \numval{\griddata}{0}{MeanIterLDPC}{2}, \numval{\griddata}{1}{MeanIterLDPC}{2} и \numval{\griddata}{5}{MeanIterLDPC}{2}. При высоком SNR обычно хватает одного прохода.
+Приёмник удаляет заполнение. В режимах без кода он выбирает ближайшую точку созвездия. Для LDPC поочерёдно вычисляет $L_I=2\sqrt{2}\,\mathrm{Re}(Y)/N_0$ и $L_Q=2\sqrt{2}\,\mathrm{Im}(Y)/N_0$. Положительный LLR соответствует биту 0. Декодер Normalized Min-Sum с коэффициентом $0{,}75$ останавливается при нулевом синдроме или после 20 итераций. В каждом режиме без шума успешно принято \numval{\clean}{0}{Blocks}{0} блоков.
 
 \newpage
-\fontsize{11.5}{14}\selectfont
-\heading{04}{Сравнение на новых данных}
-Таблица выбора зафиксирована до контрольной передачи. Приёмник и передатчик знают SNR без задержки обратной связи. Для каждого уровня передано по 100 новых кадров. У трёх схем совпадают исходные биты и начало реализации шума. Адаптация использует исход заранее выбранного режима.
+\heading{Выбор MCS по состоянию канала}
+В канале A при $E_s/N_0=0{:}2{:}20$~дБ передаём по \numval{\griddata}{0}{Frames}{0} блоков каждой MCS на точку. Мощность шума $N_0=10^{-\mathrm{SNR}_{\text{дБ}}/10}$ одинакова для всех режимов при заданном SNR. BLER - доля блоков с ошибкой хотя бы в одном информационном бите.
 
-\subhead{Число недоставленных блоков из 100}
-\par\begingroup\centering\small
-\begin{tabular}{rlrrrr}\toprule
-SNR, дБ & Выбор & QPSK + LDPC & QPSK & 16-QAM & Адаптация\\\midrule
-\ctrlrow{0}\ctrlrow{1}\ctrlrow{2}
-\bottomrule\end{tabular}\par\endgroup
+\graph{53mm}{bler}{Зависимость BLER от $E_s/N_0$ для трёх режимов}
 
-Во всех четырёх стратегиях итог вычислен на одной последовательности из 300 кадров. Каждый пропуск занимает 28 мкс и даёт ноль доставленных битов. Длительность ошибочной передачи учитывается полностью.
+Из режимов с потерей не более 30 блоков выбираем MCS с максимальной скоростью $G=R(1-\mathrm{BLER})$. При 0~дБ ни один режим не подходит, поэтому пропускаем передачу.
+
+\tabcaption{Выбор MCS при ограничении $\mathrm{BLER}\leq 0{,}1$}
+\begin{reporttable}{crrrlr}
+  SNR, дБ & BLER с LDPC & BLER QPSK & BLER 16-QAM & Выбор & $G$, Мбит/с\\\midrule
+  \selrow{0}\selrow{1}\selrow{2}\selrow{3}\selrow{4}\selrow{5}
+  \selrow{6}\selrow{7}\selrow{8}\selrow{9}\selrow{10}
+\end{reporttable}
+
+При 10~дБ QPSK без кода даёт \numval{\griddata}{5}{G2_Mbps}{2}~Мбит/с, но теряет \numval{\griddata}{5}{Fail2}{0} блоков. Выбираем QPSK с LDPC. Между узлами округляем SNR вниз. Например, для 11,5~дБ используем строку 10~дБ и сохраняем LDPC. На QPSK без кода переходим при 12~дБ, на 16-QAM - при 18~дБ.
+
+\graph{51mm}{goodput}{Успешная скорость и выбранный режим на каждом уровне SNR}
+
+\newpage
+\heading{Сравнение стратегий на новых кадрах}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+Режим выбран по таблице~2 до генерации контрольных кадров. При каждом SNR три схемы передавали одни и те же блоки с общей реализацией шума.
+
+\tabcaption{Число недоставленных блоков из 100 при каждом SNR}
+\begin{reporttable}{clrrrr}
+  SNR, дБ & Выбранный режим & QPSK + LDPC & QPSK & 16-QAM & Адаптация\\\midrule
+  \ctrlrow{0}\ctrlrow{1}\ctrlrow{2}
+\end{reporttable}
+
+Ошибочный кадр занимает полное время передачи, пропуск - 28~мкс. Оба случая учитываются в числе потерь $N_{\text{пот}}$. Скорость рассчитана по суммарному времени.
 \[
- G_{\text{итог}}=\frac{324\,(300-N_{\text{потерь}})}{\sum_{i=1}^{300}T_i},\qquad
- L=\frac{N_{\text{потерь}}}{300}.
+  G_{\text{итог}}=\frac{324\,(300-N_{\text{пот}})}{\sum_{i=1}^{300}T_i},
+  \qquad L=\frac{N_{\text{пот}}}{300}.
 \]
 
-\par\begingroup\centering\small
-\begin{tabular}{lrrrr}\toprule
-Стратегия & Доставлено бит & Время, мкс & $G_{\text{итог}}$, Мбит/с & Потери\\\midrule
-\totalrow{0}{QPSK + LDPC}\totalrow{1}{QPSK}\totalrow{2}{16-QAM}
-\midrule\totalrow{3}{Адаптация}\bottomrule\end{tabular}\par\endgroup
+\tabcaption{Сравнение четырёх стратегий на 300 контрольных кадрах}
+\begin{reporttable}{lrrrrr}
+  Стратегия & Потеряно & Доставлено, бит & Время, мкс & $G_{\text{итог}}$, Мбит/с & $L$, \%\\\midrule
+  \totalrow{0}{QPSK + LDPC}
+  \totalrow{1}{QPSK}
+  \totalrow{2}{16-QAM}
+  \midrule
+  \totalrow{3}{Адаптация}
+\end{reporttable}
 
-\pictureof{56mm}{strategies}{Рис. 5. Скорость доставки и доля потерянных блоков на контрольной серии.}
+\graph{56mm}{strategies}{Успешная скорость и доля недоставленных блоков}
 
-\subhead{Выводы}
-Адаптивная передача обеспечила \numval{\summarydata}{3}{Goodput_Mbps}{4} Мбит/с при потере \numval{\summarydata}{3}{Failed}{0} блоков из 300. Относительное изменение скорости по сравнению с самым быстрым фиксированным режимом составило \pgfmathprintnumber[fixed,precision=2,use comma]{\gain}\,\%.
+\heading{Выводы}
+При 4 и 10~дБ QPSK с LDPC доставила все блоки. При 18~дБ переход на 16-QAM сократил время кадра с 28 до 8~мкс ценой потери \numval{\control}{2}{AdaptiveFail}{0} блоков из 100.
 
-При низком SNR избыточность LDPC помогает исправлять ошибки. Когда качество канала позволяет использовать 16-QAM, время кадра сокращается до 8 мкс. Выигрыш возможен, когда в разных состояниях канала предпочтительны разные схемы. Если таблица всегда выбирает один режим, адаптация совпадает с этой фиксированной стратегией. Вывод относится к выбранной последовательности SNR и идеальной оценке канала.
+За $100\cdot(28+28+8)=6\,400$~мкс доставлено \numval{\totals}{3}{Delivered_bits}{0} битов. Скорость составила \printval{\gD}{4}~Мбит/с при потерях \lossval{3}\,\%. Это на \printval{\gain}{2}\,\% выше скорости лучшего фиксированного режима 16-QAM (\printval{\gC}{2}~Мбит/с). Фиксированный режим с LDPC доставил все 300 блоков, но занял на 2~мс больше.
+
+Выигрыш возможен, когда при разных SNR выгодны разные режимы. Если таблица всегда выбирает одну MCS, выигрыш относительно этой фиксированной схемы исчезает.
+
+\subhead{Вклад участников}
+Каждый выполнил данную работу самостоятельно, потом мы созвонились и соединили 2 репозитория в 1, выбрав лучшие практики из обоих.
 \end{document}
